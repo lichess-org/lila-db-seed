@@ -51,13 +51,15 @@ Usually, the script will generate a new set of data from inputs in the provided 
 
 ### Docker image
 
-By default, the [Docker image](https://github.com/lichess-org/lila-db-seed/pkgs/container/lila-db-seed) seeds the database once and exits. To keep the container running and re-seed on a recurring schedule instead (e.g. to periodically refresh a shared/public preview instance), set `SEED_CRON` to a [cron expression](https://github.com/aptible/supercronic#crontab-format) using [supercronic](https://github.com/aptible/supercronic):
+By default, the [Docker image](https://github.com/lichess-org/lila-db-seed/pkgs/container/lila-db-seed) seeds the database once and exits. If the database already has users, it skips seeding instead, so restarting the container doesn't wipe it.
+
+To keep the container running and re-seed on a recurring schedule instead (e.g. to periodically refresh a shared/public preview instance), set `SEED_CRON` to a [cron expression](https://github.com/aptible/supercronic#crontab-format) using [supercronic](https://github.com/aptible/supercronic):
 
 ```bash
 docker run -e SEED_CRON="0 3 * * *" ghcr.io/lichess-org/lila-db-seed:latest
 ```
 
-The example above seeds immediately on startup, then re-seeds every day at 3am. When `SEED_CRON` is unset, the container runs the seeder once and exits as before.
+The example above seeds immediately on startup (even if the database already has users), then re-seeds every day at 3am.
 
 ### Creating lichess database indexes
 
