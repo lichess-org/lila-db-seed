@@ -56,7 +56,7 @@ def update_user_colls() -> None:
             patrons.append(Patron(u._id))
         if args.streamers and util.chance(0.2):
             streamers.append(Streamer(u))
-        if args.coaches and util.chance(0.1):
+        if u._id == 'coach' or (args.coaches and util.chance(0.1)):
             coaches.append(Coach(u))
 
     playbans = [Playban('playban')]
@@ -227,7 +227,8 @@ class Coach:
             'seenAt': u.seenAt,
         }
         self.nbReviews = 0
-        u.roles.append('ROLE_COACH')
+        if 'ROLE_COACH' not in u.roles:
+            u.roles.append('ROLE_COACH')
         self.languages = ['en-US']
         self.createdAt = util.time_since_days_ago(30)
         self.updatedAt = util.time_since_days_ago(30)

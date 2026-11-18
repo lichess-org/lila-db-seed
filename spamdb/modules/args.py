@@ -169,7 +169,8 @@ def parse_args() -> argparse.Namespace:
         action='store_true',
         help="""
             if --coaches is present then 10%% of users created will also be
-            coaches, by default no coaches are created.
+            coaches, by default no coaches are created (except the special
+            'coach' user, which always has a coach profile).
         """,
     )
     parser.add_argument(
