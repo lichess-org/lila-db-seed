@@ -1,5 +1,6 @@
 from modules.env import env
 import modules.util as util
+from modules.user import rating_user_ratings
 
 default_pages = [
     ['About', 'about'],
@@ -104,6 +105,9 @@ def _seeded_users_body() -> str:
             f'**student{i}**'
             for i in range(1, env.args.classes * env.args.students + 1)
         ),
+        '### Rating Users',
+        '(every perf at exactly that rating, stable / non-provisional)\n\n'
+        + ', '.join(f'**rating-{r}**' for r in rating_user_ratings),
         '### Bots',
         '(bot0-bot2 are verified)\n\n' + ', '.join(f'**{b}**' for b in bot_users),
         '### Patron Users',

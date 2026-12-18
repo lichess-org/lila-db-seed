@@ -52,6 +52,7 @@ class PerfStat:
         num_games: int,
         draw_ratio: float,
         rating: int,
+        exact: bool = False,
     ):
         self._id = uid + '/' + str(index)
         self.userId = uid
@@ -61,7 +62,7 @@ class PerfStat:
 
         variant_variance = random.uniform(-0.03, 0.03)
         win_ratio = 0.5 + variant_variance
-        r = rating + int(4000 * variant_variance)
+        r = rating if exact else rating + int(4000 * variant_variance)
         draw = int(num_games * random.uniform(draw_ratio / 5, draw_ratio))
         win = int(num_games * win_ratio - draw / 2)
 

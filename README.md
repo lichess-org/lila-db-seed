@@ -84,6 +84,7 @@ To push this data to elasticsearch, you can use the CLI tools from [lila-search]
 - troll - marked as troll
 - bot0 thru bot9 - marked as bot
 - kid - they're just children, how could you checkmate children?
+- rating-400, rating-450 ... rating-3000 - every perf pinned at that exact rating, with a stable (non-provisional) deviation
 - wwwwwwwwwwwwwwwwwwww - 20 W's in visible username, WGM title, and a patron to test ui for extremely wide usernames.
 
 ## Normal users:

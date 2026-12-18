@@ -47,6 +47,15 @@ def update_user_colls() -> None:
             rankings.append(stat.get_ranking())
         tokens.append(Token(uid))
 
+    for u in _create_rating_users():
+        users.append(u)
+        perfs, stats = u.detach_perfs()
+        userperfs.append(perf.UserPerfs(u._id, perfs))
+        history.append(History(userperfs[-1], u.createdAt, stable=True))
+        for stat in stats:
+            perfstats.append(stat)
+            rankings.append(stat.get_ranking())
+
     users.extend(_create_special_users())
 
     for u in users:
@@ -86,8 +95,9 @@ class User:
         marks: list[str] = [],
         roles: list[str] = [],
         with_perfs: bool = True,
+        fixed_rating: int | None = None,
     ):
-        self._id = util.normalize_id(name)
+        self._id = name.lower()  # lila user ids are the lowercased username
         self.username = name.capitalize()
         self.email = f'{name}@localhost'
         self.bpass = binary.Binary(env.get_password_hash(name))
@@ -106,7 +116,7 @@ class User:
             'active': util.chance(0.2),
             'since': util.time_since_days_ago(30),
         }
-        rating = env.stable_rating(self._id)
+        rating = fixed_rating if fixed_rating is not None else env.stable_rating(self._id)
         if rating > 2100:
             self.title = random.choice(_titles)
 
@@ -137,22 +147,32 @@ class User:
             for [index, perf_name, draw_ratio], num_games in zip(perf.types, perf_games):
                 if num_games == 0:
                     continue
-                p = perf.PerfStat(self._id, index, num_games, draw_ratio, rating)
+                p = perf.PerfStat(self._id, index, num_games, draw_ratio, rating, exact=fixed_rating is not None)
 
                 total_wins = total_wins + p.count['win']
                 total_losses = total_losses + p.count['loss']
                 total_draws = total_draws + p.count['draw']
                 self.perfStats[perf_name] = p
-                self.perfs[perf_name] = {
-                    'nb': p.count['all'],
-                    'la': util.time_since_days_ago(30),
-                    're': [util.rrange(-32, 32) for _ in range(12)],
-                    'gl': {
-                        'r': p.r,
-                        'd': random.uniform(0.5, 120),
-                        'v': random.uniform(0.001, 0.1),
-                    },
-                }
+                if fixed_rating is not None:
+                    # stable: lowest deviation lila allows (Glicko.minDeviation), well under
+                    # the provisional (110) and rankable (75 standard / 65 variant) thresholds
+                    self.perfs[perf_name] = {
+                        'nb': p.count['all'],
+                        'la': util.time_since_days_ago(2),
+                        're': [util.rrange(-3, 3) for _ in range(12)],
+                        'gl': {'r': p.r, 'd': 45.0, 'v': 0.06},
+                    }
+                else:
+                    self.perfs[perf_name] = {
+                        'nb': p.count['all'],
+                        'la': util.time_since_days_ago(30),
+                        're': [util.rrange(-32, 32) for _ in range(12)],
+                        'gl': {
+                            'r': p.r,
+                            'd': random.uniform(0.5, 120),
+                            'v': random.uniform(0.001, 0.1),
+                        },
+                    }
         else:
             total_games = 0
 
@@ -260,15 +280,23 @@ class Pref:
 
 
 class History:
-    def __init__(self, ups: perf.UserPerfs, since: datetime):
+    def __init__(self, ups: perf.UserPerfs, since: datetime, stable: bool = False):
         self._id = ups._id
+        days: int = (datetime.now() - since).days
         for name, user_perf in vars(ups).items():
             if name.startswith('_'):
                 continue
             newR = user_perf['gl']['r']
+            if stable:
+                setattr(
+                    self,
+                    name,
+                    {str(x): util.rrange(newR - 10, newR + 10) for x in range(0, days, util.rrange(2, 10))}
+                    | {str(days): newR},
+                )
+                continue
             origR = min(3000, max(400, util.rrange(newR - 500, newR + 500)))
             ratingHistory = {}
-            days: int = (datetime.now() - since).days
             for x in range(0, days, util.rrange(2, 10)):
                 intermediateR = int(origR + (newR - origR) * x / max(days, 1))
                 ratingHistory[str(x)] = util.rrange(intermediateR - 100, intermediateR + 100)
@@ -311,6 +339,20 @@ class Playban:
         self._id = uid
         self.c = -20
         self.b = [{'date': util.time_since_days_ago(30), 'mins': 999_999}]
+
+
+# rating-400, rating-450, ... rating-3000: every perf pinned at that rating, non-provisional
+rating_user_ratings = range(400, 3001, 50)
+
+
+def _create_rating_users() -> list[User]:
+    users: list[User] = []
+    for rating in rating_user_ratings:
+        u = User(f'rating-{rating}', fixed_rating=rating)
+        u.plan['active'] = False
+        u.__dict__.pop('title', None)  # no random titles, keep these predictable
+        users.append(u)
+    return users
 
 
 def _create_special_users():
